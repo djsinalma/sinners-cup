@@ -683,21 +683,24 @@ body.is-present:hover { cursor: default; }
 .pres .pmeter { width: 100%; }
 .pres--card .pres__headline { font-size: calc(var(--u) * 4.8); }
 
-/* In-game: a retro poker table. Green felt (img/table-felt.svg) inside a padded leather rail with a pink neon trim. */
+/* In-game: a retro poker table. Grey felt (img/table-felt.svg) inside a padded leather rail with a pink neon trim. */
 .bg__table { position: absolute; inset: 0; background:
     radial-gradient(120% 60% at 30% 0%, rgba(255, 255, 255, 0.07), transparent 60%),
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 46px),
     linear-gradient(160deg, #3b1823, #1a090f 45%, #2a1018 70%, #120508); }
-.bg__table::before { content: ""; position: absolute; inset: 16px; border-radius: 36px; background: #073626 url("/img/table-felt.svg?v=2026-12-15.4") 50% 100% / cover no-repeat;
-  box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.6), inset 0 6px 14px rgba(0, 0, 0, 0.7); }
+.bg__table::before { content: ""; position: absolute; inset: 16px; border-radius: 36px; background: #2e2e2e url("/img/table-felt.svg?v=2026-12-15.5") 50% 100% / cover no-repeat;
+  box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.55), inset 0 6px 14px rgba(0, 0, 0, 0.7); }
 .bg__table::after { content: ""; position: absolute; inset: 16px; border-radius: 36px; pointer-events: none;
   box-shadow: inset 0 0 0 2px rgba(252, 4, 140, 0.9), inset 0 0 16px rgba(252, 4, 140, 0.45), 0 0 14px rgba(252, 4, 140, 0.5); }
 .is-home .bg__table, .is-present-lobby .bg__table { display: none; }
 body:not(.is-home):not(.is-present-lobby) .bg__grid, body:not(.is-home):not(.is-present-lobby) .bg__glow { display: none; }
 body:not(.is-home) .app { padding-left: 22px; padding-right: 22px; }
 body:not(.is-home) .cardhead__name { font-size: clamp(15px, 4.4vw, 22px); letter-spacing: 0.02em; }
-body:not(.is-home) .hud { background: linear-gradient(rgba(7, 40, 28, 0.96) 70%, transparent); }
-body:not(.is-home) .card, body:not(.is-home) .cupinfo { background: rgba(10, 10, 14, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-color: rgba(255, 255, 255, 0.1); }
+body:not(.is-home) .hud { background: linear-gradient(rgba(18, 18, 18, 0.92) 70%, transparent); }
+body:not(.is-home) .card, body:not(.is-home) .cupinfo { background: rgba(14, 14, 16, 0.84); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-color: rgba(255, 255, 255, 0.1); }
 .is-present .bg__table::before, .is-present .bg__table::after { inset: 14px; border-radius: 28px; }
-body:not(.is-home) .verdict__col { background: rgba(10, 10, 14, 0.6); border-color: rgba(255, 255, 255, 0.12); }
-body:not(.is-home) .verdict__col--guilty { background: rgba(40, 4, 24, 0.62); border-color: rgba(252, 4, 140, 0.6); }
+body:not(.is-home) .verdict__col { background: rgba(14, 14, 16, 0.8); border-color: rgba(255, 255, 255, 0.12); }
+body:not(.is-home) .verdict__col--guilty { background: rgba(40, 4, 24, 0.82); border-color: rgba(252, 4, 140, 0.6); }
+/* Text that sits right on the grey felt: brighter greys and a soft dark halo so it lifts off the cloth. */
+body:not(.is-home):not(.is-present-lobby) .app, body:not(.is-home):not(.is-present-lobby) .pres { --subtle: #ececec; text-shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.8), 0 0 16px rgba(0, 0, 0, 0.6); }
+body:not(.is-home) .card, body:not(.is-home) .cupinfo, body:not(.is-home) .verdict__col, body:not(.is-home) .hud, body:not(.is-home) .rules, body:not(.is-home) .pmeter, body:not(.is-home) button { --subtle: #9a9a9a; text-shadow: none; }
