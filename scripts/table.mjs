@@ -1,13 +1,13 @@
-// In-game background: a retro casino poker table seen from above. Grey felt (#898989, Phil) with grain, a gold printed
+// In-game background: a retro casino poker table seen from above. Brand-pink felt (Phil) with grain, a gold printed
 // "pay line" arc with the game's name, a padded leather rail with a pink neon trim along the screen edges.
 //   node scripts/table.mjs  ->  public/img/table-felt.svg (the rail itself is CSS, so it hugs any screen size)
 import { writeFileSync } from "node:fs";
 
 const W = 1200, H = 1200;
-const GOLD = "#1c1c1c"; // printed ink on the grey felt
+const GOLD = "#121212"; // printed black ink on the pink felt
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <radialGradient id="felt" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#898989"/><stop offset=".5" stop-color="#6c6c6c"/><stop offset="1" stop-color="#2e2e2e"/></radialGradient>
+    <radialGradient id="felt" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#fc048c"/><stop offset=".55" stop-color="#d0037a"/><stop offset="1" stop-color="#7a0248"/></radialGradient>
     <filter id="grain" x="0" y="0" width="100%" height="100%">
       <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="11" result="n"/>
       <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.4 -0.55"/>
