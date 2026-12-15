@@ -2,10 +2,10 @@
 // this file only renders state and sends player actions.
 
 // Must match src/build.ts. A different server build makes the page reload itself.
-const BUILD = "2026-12-15.1";
+const BUILD = "2026-12-15.2";
 
-import * as Fx from "/fx.js?v=2026-12-15.1";
-import * as Art from "/art.js?v=2026-12-15.1";
+import * as Fx from "/fx.js?v=2026-12-15.2";
+import * as Art from "/art.js?v=2026-12-15.2";
 // Sin Alma Radio lives on sinlash (one playlist for all three games).
 Fx.setRadio("https://sinlash.sinalma-official.workers.dev/audio/radio.json");
 
@@ -397,7 +397,8 @@ const RULES = {
 };
 
 function cardEl(card, { back = false, flip = false, size = "" } = {}) {
-  const el = h("div", { class: `pcard ${size ? "pcard--" + size : ""} ${flip ? "is-flip" : ""}` });
+  const tilt = card ? (((RANK_ORDER.indexOf(card.r) * 7 + "shdc".indexOf(card.s) * 3) % 7) - 3) : 0; // same card, same lie on the table
+  const el = h("div", { class: `pcard ${size ? "pcard--" + size : ""} ${flip ? "is-flip" : ""}`, style: `--tilt:${tilt}deg` });
   el.innerHTML = back || !card ? Art.cardBack() : `<div class="pcard__inner"><div class="pcard__front">${Art.cardFace(card, state?.names?.[card.r] ?? "")}</div><div class="pcard__back">${Art.cardBack()}</div></div>`;
   return el;
 }

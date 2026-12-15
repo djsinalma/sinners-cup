@@ -539,16 +539,23 @@ body.is-present:hover { cursor: default; }
 .bg__neon { z-index: 1; }
 
 /* Playing cards */
-.pcard { width: 120px; aspect-ratio: 250 / 350; perspective: 900px; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55)); }
+.pcard { width: 120px; aspect-ratio: 250 / 350; perspective: 900px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5)); }
 .pcard--md { width: 132px; flex: none; }
 .pcard--tv { width: calc(var(--u, 8px) * 34); flex: none; }
 .pcard svg { width: 100%; height: 100%; display: block; }
 .pcard__inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
 .pcard__front, .pcard__back { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .pcard__back { transform: rotateY(180deg); }
-.pcard.is-flip .pcard__inner { animation: flip 0.75s var(--pop) both; }
+.pcard.is-flip { transform: rotate(var(--tilt, -2deg)); }
+.pcard.is-flip .pcard__inner { animation: deal 1.05s cubic-bezier(0.2, 0.8, 0.25, 1) both; }
 .no-anim .pcard.is-flip .pcard__inner { animation: none; }
-@keyframes flip { from { transform: rotateY(180deg) translateY(-30px) scale(0.85); } to { transform: none; } }
+/* Dealt like at the table: slides in face down from the dealer, lands, then turns over. */
+@keyframes deal {
+  0% { transform: translate(140%, -120%) rotate(-38deg) rotateY(180deg) scale(0.9); }
+  48% { transform: translate(0, 0) rotate(0) rotateY(180deg) scale(1); }
+  62% { transform: translate(0, -8px) rotateY(180deg) scale(1.04); }
+  100% { transform: none; }
+}
 
 .cardhead { display: flex; gap: 16px; align-items: center; }
 .cardhead__txt { display: grid; gap: 4px; }
@@ -560,8 +567,9 @@ body.is-present:hover { cursor: default; }
 .deck.is-mine { cursor: pointer; }
 .deck__stack { position: relative; width: 150px; aspect-ratio: 250 / 350; display: block; }
 .deck__stack .pcard { position: absolute; inset: 0; width: 100%; }
-.deck__stack .pcard:nth-child(1) { transform: translate(-8px, 6px) rotate(-6deg); }
-.deck__stack .pcard:nth-child(2) { transform: translate(6px, 3px) rotate(4deg); }
+.deck__stack .pcard:nth-child(1) { transform: translate(-3px, 5px) rotate(-3deg); }
+.deck__stack .pcard:nth-child(2) { transform: translate(2px, 2.5px) rotate(1.5deg); }
+.deck__stack .pcard + .pcard { filter: drop-shadow(0 1px 0 #cfc6b6) drop-shadow(0 1px 0 #e9e2d4); }
 .deck.is-mine .deck__stack { animation: pulse 1.6s ease-in-out infinite; }
 .deck.is-mine:active .deck__stack { transform: scale(0.96); }
 .deck--tv .deck__stack { width: calc(var(--u, 8px) * 30); }
