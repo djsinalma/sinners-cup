@@ -539,7 +539,7 @@ body.is-present:hover { cursor: default; }
 .bg__neon { z-index: 1; }
 
 /* Playing cards */
-.pcard { width: 120px; aspect-ratio: 250 / 350; perspective: 900px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5)); }
+.pcard { width: 120px; aspect-ratio: 250 / 350; perspective: 900px; filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.35)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5)); }
 .pcard--md { width: 132px; flex: none; }
 .pcard--tv { width: calc(var(--u, 8px) * 34); flex: none; }
 .pcard svg { width: 100%; height: 100%; display: block; }
@@ -569,7 +569,7 @@ body.is-present:hover { cursor: default; }
 .deck__stack .pcard { position: absolute; inset: 0; width: 100%; }
 .deck__stack .pcard:nth-child(1) { transform: translate(-3px, 5px) rotate(-3deg); }
 .deck__stack .pcard:nth-child(2) { transform: translate(2px, 2.5px) rotate(1.5deg); }
-.deck__stack .pcard + .pcard { filter: drop-shadow(0 1px 0 #cfc6b6) drop-shadow(0 1px 0 #e9e2d4); }
+.deck__stack .pcard + .pcard { filter: drop-shadow(0 1px 0 #2c2a30) drop-shadow(0 1px 0 #3a373f) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
 .deck.is-mine .deck__stack { animation: pulse 1.6s ease-in-out infinite; }
 .deck.is-mine:active .deck__stack { transform: scale(0.96); }
 .deck--tv .deck__stack { width: calc(var(--u, 8px) * 30); }

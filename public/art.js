@@ -129,74 +129,65 @@ export function suitIcon(s, x, y, size) {
   return `<path d="${SUIT_PATHS[s]}" transform="translate(${r1(x)} ${r1(y)}) scale(${r1(k * 100) / 100})" fill="${suitColor(s)}"/>`;
 }
 
-// Real card stock: off-white board, linen "air cushion" grain, a soft gloss and a slightly darker edge,
-// like a fresh casino deck. Shared by the face and the back.
-const STOCK = "#f6f1e7";
+// Premium black deck: matte black stock with a fine grain, no printed border, foil-look ink.
+// Pink foil = the traditional part (rank + suit), blue foil = the action (the card's name).
+const STOCK = "#121114";
 function stockDefs(id) {
   return `<filter id="${id}-grain" x="0" y="0" width="100%" height="100%">
-      <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="7" result="n"/>
-      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.35  0 0 0 0 0.3  0 0 0 0 0.25  0 0 0 -1.1 0.62"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="5" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 -.38"/>
     </filter>
-    <pattern id="${id}-linen" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="none"/><circle cx="1.5" cy="1.5" r=".55" fill="#000" opacity=".05"/></pattern>
-    <linearGradient id="${id}-gloss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".28" stop-color="#fff" stop-opacity=".05"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
-    <clipPath id="${id}-card"><rect x="1" y="1" width="248" height="348" rx="14"/></clipPath>`;
+    <linearGradient id="${id}-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".09"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+    <linearGradient id="${id}-pink" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#ff9ad6"/><stop offset=".35" stop-color="${PINK}"/><stop offset=".55" stop-color="#ff5cb8"/><stop offset=".8" stop-color="#b8005f"/><stop offset="1" stop-color="#ff4faf"/></linearGradient>
+    <linearGradient id="${id}-blue" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#b9fbff"/><stop offset=".4" stop-color="${BLUE}"/><stop offset=".7" stop-color="#0098b8"/><stop offset="1" stop-color="#57eeff"/></linearGradient>
+    <clipPath id="${id}-card"><rect x="0" y="0" width="250" height="350" rx="16"/></clipPath>`;
 }
 function stockFinish(id) {
   return `<g clip-path="url(#${id}-card)" pointer-events="none">
-    <rect width="250" height="350" fill="url(#${id}-linen)"/>
-    <rect width="250" height="350" filter="url(#${id}-grain)" opacity=".5"/>
-    <rect width="250" height="350" fill="url(#${id}-gloss)"/>
-  </g>
-  <rect x="1" y="1" width="248" height="348" rx="14" fill="none" stroke="#cfc6b6" stroke-width="1.5"/>
-  <rect x="2.5" y="2.5" width="245" height="345" rx="12.5" fill="none" stroke="#fff" stroke-width="1" opacity=".8"/>`;
+    <rect width="250" height="350" filter="url(#${id}-grain)" opacity=".22"/>
+    <rect width="250" height="350" fill="url(#${id}-sheen)"/>
+  </g>`;
 }
-const inkFor = (s) => (s === "h" || s === "d" ? PINK : "#15121a");
-const SERIF = "Georgia, 'Times New Roman', serif";
+const SERIF = "Didot, 'Bodoni 72', 'Playfair Display', Georgia, 'Times New Roman', serif";
 
-// Card face, viewBox 250 x 350: classic corner indices, the Miami artwork printed in a framed panel.
+// Card face, viewBox 250 x 350: pink foil corner indices, a small sunset + palms, the action name in blue foil.
 export function cardFace({ r, s }, name, { id = "c" + Math.random().toString(36).slice(2, 7) } = {}) {
-  const ink = inkFor(s);
   const label = name.toUpperCase();
-  const lsize = label.length > 12 ? 9.5 : label.length > 9 ? 11 : 12.5;
-  const big = r.length > 1 ? 50 : 60;
-  const corner = `<text x="23" y="40" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="${r.length > 1 ? 23 : 28}" fill="${ink}" letter-spacing="-1">${r}</text>${suitIcon(s, 23, 57, 17).replace(/fill="[^"]+"/, `fill="${ink}"`)}`;
+  const lsize = label.length > 12 ? 12.5 : label.length > 9 ? 14 : 16;
+  const pink = `url(#${id}-pink)`;
+  const corner = `<text x="27" y="46" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="${r.length > 1 ? 30 : 36}" fill="${pink}" letter-spacing="-1.5">${r}</text>${suitIcon(s, 27, 66, 20).replace(/fill="[^"]+"/, `fill="${pink}"`)}`;
   return `<svg viewBox="0 0 250 350" xmlns="http://www.w3.org/2000/svg" class="pcard__svg" role="img" aria-label="${r} ${name}">
-  <defs>${stockDefs(id)}
-    <clipPath id="${id}-art"><rect x="42" y="40" width="166" height="270" rx="6"/></clipPath>
-    <linearGradient id="${id}-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14051a"/><stop offset=".7" stop-color="#2a0730"/><stop offset="1" stop-color="#0b0b10"/></linearGradient>
-  </defs>
-  <rect x="1" y="1" width="248" height="348" rx="14" fill="${STOCK}"/>
-  <g clip-path="url(#${id}-art)">
-    <rect x="42" y="40" width="166" height="270" fill="url(#${id}-sky)"/>
-    ${sunset(125, 176, 54, { id: id + "-sun", bg: "#1a0620" })}
-    <g>${palm(64, 238, 104, { lean: 0.3, seed: 3, color: BLUE, fronds: 7 })}${palm(190, 238, 88, { lean: -0.35, seed: 7, color: BLUE, fronds: 7 })}</g>
-    <g stroke="${PINK}" stroke-width="1.2" opacity=".5">${[0, 1, 2, 3, 4, 5].map((i) => `<line x1="42" y1="${240 + i * i * 2.4}" x2="208" y2="${240 + i * i * 2.4}"/>`).join("")}${[-3, -2, -1, 0, 1, 2, 3].map((i) => `<line x1="${125 + i * 10}" y1="240" x2="${125 + i * 42}" y2="310"/>`).join("")}</g>
-    <rect x="42" y="232" width="166" height="8" fill="${INK}" opacity=".8"/>
-    <text x="125" y="104" text-anchor="middle" font-family="SC Deco, Michroma, sans-serif" font-size="${big}" fill="${s === "h" || s === "d" ? PINK : BLUE}" stroke="${INK}" stroke-width="1.5" paint-order="stroke">${r}</text>
-    <rect x="42" y="270" width="166" height="26" fill="${s === "h" || s === "d" ? BLUE : PINK}"/>
-    <text x="125" y="287.5" text-anchor="middle" font-family="SC Deco, Michroma, sans-serif" font-size="${lsize}" fill="${INK}" letter-spacing="1.2">${label.replace(/&/g, "&amp;")}</text>
+  <defs>${stockDefs(id)}<clipPath id="${id}-scene"><rect x="40" y="96" width="170" height="118"/></clipPath>
+    <linearGradient id="${id}-fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".75" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="${id}-m"><rect x="40" y="96" width="170" height="118" fill="url(#${id}-fade)"/></mask></defs>
+  <rect width="250" height="350" rx="16" fill="${STOCK}"/>
+  <g clip-path="url(#${id}-scene)" mask="url(#${id}-m)">
+    ${sunset(125, 162, 40, { id: id + "-sun", bg: STOCK })}
+    ${palm(76, 206, 74, { lean: 0.22, seed: 3, color: BLUE, fronds: 7 })}${palm(176, 206, 62, { lean: -0.26, seed: 7, color: BLUE, fronds: 7 })}
+    <rect x="40" y="204" width="170" height="10" fill="${STOCK}"/>
   </g>
-  <rect x="42" y="40" width="166" height="270" rx="6" fill="none" stroke="${ink}" stroke-width="2"/>
-  <rect x="38" y="36" width="174" height="278" rx="9" fill="none" stroke="${ink}" stroke-width=".8" opacity=".6"/>
+  <line x1="86" y1="232" x2="164" y2="232" stroke="url(#${id}-blue)" stroke-width="1" opacity=".7"/>
+  <text x="125" y="258" text-anchor="middle" font-family="SC Deco, Michroma, sans-serif" font-size="${lsize}" fill="url(#${id}-blue)" letter-spacing="2">${label.replace(/&/g, "&amp;")}</text>
   ${corner}
   <g transform="rotate(180 125 175)">${corner}</g>
   ${stockFinish(id)}
 </svg>`;
 }
 
-// Card back, viewBox 250 x 350: white border like a real deck, pink lattice and a striped cocktail badge.
+// Card back, viewBox 250 x 350: matte black with pink ridges (riffles), no border.
 export function cardBack({ id = "b" + Math.random().toString(36).slice(2, 7) } = {}) {
-  let lattice = "";
-  for (let i = -10; i <= 18; i++) lattice += `<line x1="${i * 18}" y1="0" x2="${i * 18 + 350}" y2="350"/><line x1="${i * 18}" y1="350" x2="${i * 18 + 350}" y2="0"/>`;
   return `<svg viewBox="0 0 250 350" xmlns="http://www.w3.org/2000/svg" class="pcard__svg" aria-hidden="true">
-  <defs>${stockDefs(id)}<clipPath id="${id}-in"><rect x="16" y="16" width="218" height="318" rx="8"/></clipPath></defs>
-  <rect x="1" y="1" width="248" height="348" rx="14" fill="${STOCK}"/>
-  <g clip-path="url(#${id}-in)"><rect x="0" y="0" width="250" height="350" fill="#b00262"/><rect x="0" y="0" width="250" height="350" fill="${PINK}" opacity=".85"/>
-    <g stroke="#fff" stroke-width="1.1" opacity=".35">${lattice}</g></g>
-  <rect x="16" y="16" width="218" height="318" rx="8" fill="none" stroke="#7d0145" stroke-width="1.5"/>
-  <rect x="22" y="22" width="206" height="306" rx="5" fill="none" stroke="#fff" stroke-width="1.2" opacity=".8"/>
-  <circle cx="125" cy="175" r="58" fill="${INK}" stroke="#fff" stroke-width="3"/>
-  ${stripedCoupe(125, 175, 46, id)}
+  <defs>${stockDefs(id)}
+    <pattern id="${id}-rib" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="12" height="12" fill="${STOCK}"/>
+      <rect x="0" y="0" width="12" height="1.4" fill="${PINK}" opacity=".75"/>
+      <rect x="0" y="6" width="6" height="1.4" fill="${PINK}" opacity=".45"/>
+      <rect x="6" y="6" width="1.4" height="6" fill="${PINK}" opacity=".3"/>
+    </pattern>
+    <radialGradient id="${id}-vig" cx=".5" cy=".45" r=".75"><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+  </defs>
+  <rect width="250" height="350" rx="16" fill="${STOCK}"/>
+  <g clip-path="url(#${id}-card)"><rect width="250" height="350" fill="url(#${id}-rib)"/><rect width="250" height="350" fill="url(#${id}-vig)"/></g>
   ${stockFinish(id)}
 </svg>`;
 }
