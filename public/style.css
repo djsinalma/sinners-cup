@@ -686,7 +686,7 @@ body.is-present:hover { cursor: default; }
 /* In-game: a retro poker table. Brand-pink felt (img/table-felt.svg) inside a black #121212 rail. */
 .bg__table { position: absolute; inset: 0; background:
     radial-gradient(120% 60% at 30% 0%, rgba(255, 255, 255, 0.05), transparent 60%), #121212; }
-.bg__table::before { content: ""; position: absolute; inset: 16px; border-radius: 36px; background: #7a0248 url("/img/table-felt.svg?v=2026-12-15.6") 50% 100% / cover no-repeat;
+.bg__table::before { content: ""; position: absolute; inset: 16px; border-radius: 36px; background: #7a0248 url("/img/table-felt.svg?v=2026-12-16.1") 50% 100% / cover no-repeat;
   box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.45), inset 0 6px 14px rgba(0, 0, 0, 0.7); }
 .bg__table::after { content: ""; position: absolute; inset: 16px; border-radius: 36px; pointer-events: none;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.6); }
@@ -704,3 +704,7 @@ body:not(.is-home):not(.is-present-lobby) .app, body:not(.is-home):not(.is-prese
 body:not(.is-home) .card, body:not(.is-home) .cupinfo, body:not(.is-home) .verdict__col, body:not(.is-home) .hud, body:not(.is-home) .rules, body:not(.is-home) .pmeter, body:not(.is-home) .sticky-cta, body:not(.is-home) .pres__duel, body:not(.is-home) button { --subtle: #9a9a9a; --pink: #fc048c; --cyan: #00e0ff; text-shadow: none; }
 body:not(.is-home):not(.is-present-lobby) .cardhead__name, body:not(.is-home):not(.is-present-lobby) .pres__title { text-shadow: 0 2px 0 #121212, 0 0 18px rgba(60, 0, 30, 0.5); }
 body:not(.is-home) .pmeter .pres__h { color: #fff; text-shadow: 0 1px 2px rgba(60, 0, 30, 0.7); }
+
+/* Film-style avatar photos (2026-12-16): square renders shown as circles everywhere. */
+img[src*="/img/avatars/"] { border-radius: 50%; object-fit: cover; aspect-ratio: 1; }
+.select__opt img { border-radius: 50%; }
