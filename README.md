@@ -1,7 +1,7 @@
 # Sinner's Cup
 
 **Draw. Sin. Fill the cup.** Sin Alma's own Kings Cup, played on phones with an 80s Miami neon look.
-Sister game of sinlash, Never Have I Ever Sinned and SIN & TONIC: same stack, avatars, Presentation Mode, Sin Alma Radio and haptics.
+Sister game of sinlash, Never Have I Ever Sinned and SIN & TONIC: same stack, avatars, Presentation Mode, Sin Radio and haptics.
 
 ## How it plays
 
