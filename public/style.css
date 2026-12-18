@@ -686,7 +686,7 @@ body.is-present:hover { cursor: default; }
 /* In-game: a retro poker table. Brand-pink felt (img/table-felt.svg) inside a black #121212 rail. */
 .bg__table { position: absolute; inset: 0; background:
     radial-gradient(120% 60% at 30% 0%, rgba(255, 255, 255, 0.05), transparent 60%), #121212; }
-.bg__table::before { content: ""; position: absolute; inset: 16px; border-radius: 36px; background: #7a0248 url("/img/table-felt.svg?v=2026-12-18.2") 50% 100% / cover no-repeat;
+.bg__table::before { content: ""; position: absolute; inset: 16px; border-radius: 36px; background: #7a0248 url("/img/table-felt.svg?v=2026-12-18.3") 50% 100% / cover no-repeat;
   box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.45), inset 0 6px 14px rgba(0, 0, 0, 0.7); }
 .bg__table::after { content: ""; position: absolute; inset: 16px; border-radius: 36px; pointer-events: none;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.6); }
