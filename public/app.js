@@ -2,10 +2,11 @@
 // this file only renders state and sends player actions.
 
 // Must match src/build.ts. A different server build makes the page reload itself.
-const BUILD = "2026-12-19.1";
+const BUILD = "2026-12-19.2";
 
-import * as Fx from "/fx.js?v=2026-12-19.1";
-import * as Art from "/art.js?v=2026-12-19.1";
+import * as Fx from "/fx.js?v=2026-12-19.2";
+import * as Stage from "/stage.js?v=2026-12-19.2";
+import * as Art from "/art.js?v=2026-12-19.2";
 // Sin Radio lives on sinlash (one playlist for all three games).
 Fx.setRadio("https://sinlash.sinalma-official.workers.dev/audio/radio.json");
 
@@ -192,9 +193,11 @@ function connect() {
       clockOffset = msg.serverNow - Date.now();
       const prev = state;
       state = msg;
+      if (state.screen) stageOnState(prev, state);
       render();
       fxOnState(prev, state);
     }
+    else if (msg.t === "react") stageOnReact(msg);
     else if (msg.t === "error") {
       if (msg.code === "no_room" || msg.code === "full") { leave(); toast(msg.message, 4000); }
       else toast(msg.message);
@@ -252,6 +255,7 @@ function tick() {
     s.classList.toggle("low", n <= 10);
   });
   fxTick(Math.ceil(left / 1000));
+  if (state.screen) Stage.tense(["card"].includes(state.phase) && left > 0 && left <= 5500);
 }
 requestAnimationFrame(tick);
 
@@ -960,6 +964,8 @@ function pQuiz(p) {
 }
 
 function pFinal() {
+  const reel = stageReel();
+  if (reel) return reel;
   const a = awards();
   if (ui.confettiGame !== state.gameNo) { ui.confettiGame = state.gameNo; setTimeout(confetti, 200); }
   return pFrame("final",
@@ -994,7 +1000,9 @@ function renderPresent() {
   const view = { lobby: pLobby, draw: pDraw, card: pCard, final: pFinal }[state.phase];
   const el = view();
   if (samePhase) el.classList.add("no-anim");
+  if (!samePhase) stageCut(el);
   $app.replaceChildren(el);
+  el.start?.();
 }
 
 // ---- sound + haptics ---------------------------------------------------------------------
@@ -1073,6 +1081,8 @@ function render() {
     const view = { lobby: renderLobby, draw: renderDraw, card: renderCard, final: renderFinal }[state.phase];
     const el = view();
     if (prevPhase === newPhase) el.classList.add("no-anim");
+    // A TV is watching: phones get a reaction strip that throws emojis onto the big screen.
+    if (state.screens && state.phase !== "lobby") el.append(Stage.reactBar((e) => send({ t: "react", e })));
     $app.replaceChildren(el);
     if (prevPhase !== newPhase) window.scrollTo({ top: 0 });
   } else {
@@ -1089,6 +1099,7 @@ const bootCode = (params.get("room") || "").toUpperCase();
 const presentCode = (params.get("present") || "").toUpperCase().replace(/[^A-Z]/g, "");
 const saved = bootCode && loadSession(bootCode);
 Fx.mount();
+Stage.mount({ level: Fx.level });
 Fx.autoTap();
 if (presentCode.length === 4) startPresent(presentCode);
 else if (params.has("present")) renderPresentSetup();
@@ -1097,3 +1108,60 @@ setInterval(() => { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: "ping"
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && session && wantSocket && (!ws || ws.readyState >= 2)) { retry = 0; connect(); }
 });
+
+// ---- TV stage (camera, lights, live reactions, moments of the night; see stage.js) ------
+// stageMove(), stageOnState() and STAGE_GAME are this game's part; the rest is the same in every game.
+const stagePlayer = (id) => state.players.find((p) => p.id === id);
+const stageWho = (ids, s = state) => ids.map((id) => s.players.find((p) => p.id === id)).filter(Boolean).map((p) => ({ name: p.name, avatar: p.avatar }));
+function stageCut(el) {
+  const [move, flash, mood] = stageMove();
+  Stage.mood(mood);
+  if (move && !el.classList.contains("stg-reel")) Stage.cut(el, move, { flash });
+}
+function stageNight() {
+  const key = `${STAGE_GAME}:${state.code}:${state.gameNo}`;
+  if (ui.night?.key !== key) ui.night = Stage.night(key);
+  return ui.night;
+}
+function stageOnReact(msg) {
+  if (!state?.screen) return;
+  Stage.react(stagePlayer(msg.pid), msg.e, avSrc);
+  if (state.phase !== "lobby") stageNight().react(msg.e);
+  const now = Date.now();
+  if (now - (stageOnReact.at || 0) > 220) { stageOnReact.at = now; Fx.sfx("tap"); }
+}
+// Final on the TV: first the replay of the night's best moments, then the podium.
+function stageReel() {
+  const key = `${state.code}:${state.gameNo}`;
+  if (ui.reelDone === key) return null;
+  if (ui.reel?.key === key) return ui.reel;
+  const night = stageNight();
+  const best = night.reel(3).filter((m) => m.kind !== "pending");
+  if (!best.length) { ui.reelDone = key; return null; }
+  ui.reel = Stage.reel(best, { avatarSrc: avSrc, brand: STAGE_BRAND, onDone: () => { ui.reelDone = key; ui.reel = null; screenKey = ""; render(); } });
+  ui.reel.key = key;
+  return ui.reel;
+}
+const STAGE_GAME = "sinners-cup";
+const STAGE_BRAND = "sinner's cup · tonight";
+function stageMove() {
+  const ph = state.phase;
+  const result = ph === "card" && state.play?.step === "result";
+  const move = ph === "draw" ? "whip" : ph === "card" ? (result ? "crash" : "pan") : ph === "final" ? "crane" : null;
+  const mood = ph === "lobby" ? "off" : result || state.play?.step === "cup" ? "spot" : ph === "final" ? "party" : "sweep";
+  return [move, result ? "pink" : null, mood];
+}
+// Every card is a moment. The 4th King (the cup), a redemption vote, the bomb and a big round of drinkers stand out.
+function stageOnState(prev, s) {
+  const p = s.play;
+  if (s.phase !== "card" || !p) return;
+  const id = `${s.deckLeft}`;
+  const night = stageNight();
+  if (prev?.phase !== "card" || prev?.deckLeft !== s.deckLeft) night.moment(id, { kind: "pending", eyebrow: `${nameOf(p.drawer)} drew ${p.card.r}`, title: "", text: "" });
+  if (p.step !== "result" || (prev?.play?.step === "result" && prev?.deckLeft === s.deckLeft)) return;
+  const head = resultHeadline(p);
+  const drinkers = Object.keys(p.sips || {});
+  const kind = p.card.r === "K" && p.last ? (p.choice === "redeem" ? "redemption" : "cup") : p.card.r === "10" ? "bomb" : p.card.r === "J" ? "rule" : drinkers.length >= 3 ? "round" : `card-${p.card.r}`;
+  const drama = { cup: 5, redemption: 5, bomb: 2, rule: 2, round: 1 }[kind] ?? 0;
+  night.moment(id, { kind, eyebrow: `${nameOf(p.drawer)} drew ${p.card.r} · ${head.eyebrow}`, title: p.name, text: head.text, people: stageWho(drinkers.length ? drinkers.sort((a, b) => p.sips[b] - p.sips[a]) : [p.drawer], s), drama });
+}
