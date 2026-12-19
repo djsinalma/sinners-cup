@@ -58,6 +58,7 @@ interface Player {
   seat: number;
   color: number;
   avatar: string;
+  bot?: boolean; // filled seat played by the server (host adds it in the lobby)
 }
 
 interface RoomState {
@@ -83,10 +84,14 @@ interface RoomState {
   history: { card: Card; drawer: string }[];
   cupHolder: string | null;
   redeemed: boolean | null;
+  botAt?: number | null; // when the next bot move is due
 }
 
 const IDLE_TTL_MS = 3 * 60 * 60 * 1000; // rooms vanish 3 hours after the last activity
 const PLAYER_COLORS = 8;
+const BOT_DELAY_MS: [number, number] = [1400, 3400]; // bots "think" this long before each move
+const BOT_GUILTY = 0.45; // chance a bot says "I have" to a confession
+const BOT_QUIZ_RIGHT = 0.5; // chance a bot knows the Track ID answer
 
 function clean(v: unknown, max: number): string {
   return String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -140,6 +145,7 @@ export class Room extends DurableObject<Env> {
 
   async save() {
     if (!this.state) return;
+    this.planBots();
     await this.ctx.storage.put("state", this.state);
     await this.schedule();
   }
@@ -147,7 +153,8 @@ export class Room extends DurableObject<Env> {
   async schedule() {
     if (!this.state) return;
     const idleAt = this.state.lastActivity + IDLE_TTL_MS;
-    const at = this.state.phaseEndsAt ? Math.min(this.state.phaseEndsAt, idleAt) : idleAt;
+    let at = this.state.phaseEndsAt ? Math.min(this.state.phaseEndsAt, idleAt) : idleAt;
+    if (this.state.botAt) at = Math.min(at, this.state.botAt);
     await this.ctx.storage.setAlarm(at);
   }
 
@@ -207,6 +214,14 @@ export class Room extends DurableObject<Env> {
       case "start":
         if (!isHost) return this.sendError(ws, "not_host", "Only the host can start.");
         return this.startGame(ws);
+      case "bot": {
+        // Host fills an empty seat with a bot (lobby or final screen only).
+        if (!isHost || (s.phase !== "lobby" && s.phase !== "final")) return;
+        const max = (await this.contentStub().publicSettings()).game.maxPlayers;
+        if (Object.keys(s.players).length >= max) return this.sendError(ws, "full", "The table is full.");
+        this.addBot();
+        return this.commit();
+      }
       case "avatar":
         if (!AVATAR_IDS.has(msg.id)) return;
         s.players[pid].avatar = msg.id;
@@ -256,14 +271,10 @@ export class Room extends DurableObject<Env> {
         p.chosen = i;
         return this.resolve();
       }
-      case "pass": {
+      case "pass":
         if (s.phase !== "card" || p?.step !== "bomb" || p.holder !== pid) return;
-        const order = this.seatOrder().filter((id) => s.players[id].connected);
-        const i = order.indexOf(pid);
-        p.holder = order[(i + 1) % order.length] ?? pid;
-        p.passes = (p.passes ?? 0) + 1;
+        this.passBomb(pid);
         return this.commit();
-      }
       case "rule": {
         if (s.phase !== "card" || p?.step !== "write" || !isDrawer) return;
         const text = clean(msg.text, 120);
@@ -330,7 +341,7 @@ export class Room extends DurableObject<Env> {
     if (stillOpen) return;
     s.players[pid].connected = false;
     if (s.phase === "lobby" && !s.gameNo) delete s.players[pid];
-    if (s.hostId === pid) s.hostId = this.connectedIds()[0] ?? s.hostId;
+    if (s.hostId === pid) s.hostId = this.humanIds()[0] ?? s.hostId;
     await this.commit();
     await this.checkAllDone();
   }
@@ -352,6 +363,10 @@ export class Room extends DurableObject<Env> {
       await this.ctx.storage.deleteAll();
       this.state = null;
       return;
+    }
+    if (s.botAt && now >= s.botAt - 100) {
+      s.botAt = null;
+      if (await this.runBots()) return;
     }
     if (s.phaseEndsAt && now >= s.phaseEndsAt - 250) await this.advance();
     else await this.schedule();
@@ -381,7 +396,7 @@ export class Room extends DurableObject<Env> {
       player = { id: rid(10), name, token: rid(24), sins: 0, connected: true, joinedAt: Date.now(), seat, color, avatar };
       s.players[player.id] = player;
     }
-    if (!s.hostId || !s.players[s.hostId] || !s.players[s.hostId].connected) s.hostId = player.id;
+    if (!s.hostId || !s.players[s.hostId] || !s.players[s.hostId].connected || s.players[s.hostId].bot) s.hostId = player.id;
     ws.serializeAttachment({ pid: player.id });
     ws.send(JSON.stringify({ t: "welcome", pid: player.id, token: player.token, code: s.code, build: BUILD }));
     await this.commit();
@@ -421,6 +436,100 @@ export class Room extends DurableObject<Env> {
   // ---- Engine ----------------------------------------------------------------
   connectedIds(): string[] {
     return this.seatOrder().filter((id) => this.state!.players[id].connected);
+  }
+
+  humanIds(): string[] {
+    return this.connectedIds().filter((id) => !this.state!.players[id].bot);
+  }
+
+  isBot(pid: string | null | undefined): boolean {
+    return !!pid && !!this.state!.players[pid]?.bot;
+  }
+
+  passBomb(pid: string) {
+    const p = this.state!.play!;
+    const order = this.connectedIds();
+    const i = order.indexOf(pid);
+    p.holder = order[(i + 1) % order.length] ?? pid;
+    p.passes = (p.passes ?? 0) + 1;
+  }
+
+  // ---- Bots ------------------------------------------------------------------
+  // A bot takes a free character and plays under its name. It is always "connected", never host.
+  addBot() {
+    const s = this.state!;
+    const takenAv = new Set(Object.values(s.players).map((p) => p.avatar));
+    const freeAv = AVATARS.filter((a) => !takenAv.has(a.id));
+    const av = shuffle(freeAv.length ? freeAv : AVATARS)[0];
+    const taken = new Set(Object.values(s.players).map((p) => p.name.toLowerCase()));
+    let name = clean(av.name, 16) || "Bot";
+    const base = name;
+    let n = 2;
+    while (taken.has(name.toLowerCase())) name = `${base.slice(0, 14)}${n++}`;
+    const used = new Set(Object.values(s.players).map((p) => p.color));
+    let color = 0;
+    while (used.has(color) && color < PLAYER_COLORS - 1) color++;
+    const seat = Math.max(-1, ...Object.values(s.players).map((p) => p.seat ?? 0)) + 1;
+    const bot: Player = { id: rid(10), name, token: rid(24), sins: 0, connected: true, joinedAt: Date.now(), seat, color, avatar: av.id, bot: true };
+    s.players[bot.id] = bot;
+  }
+
+  // Which bot move is waiting right now (null = none). Bots only play while a human is at the table.
+  botMove(): { kind: string; pid: string } | null {
+    const s = this.state!;
+    if (!this.humanIds().length) return null;
+    if (s.phase === "draw") return this.isBot(s.turnPid) ? { kind: "draw", pid: s.turnPid! } : null;
+    const p = s.play;
+    if (s.phase !== "card" || !p) return null;
+    const bots = this.connectedIds().filter((id) => this.isBot(id));
+    const drawerBot = this.isBot(p.drawer);
+    switch (p.step) {
+      case "pick": case "give": case "truth": case "quiz": case "write": case "cup":
+        return drawerBot ? { kind: p.step, pid: p.drawer } : null;
+      case "answer": { const id = bots.find((b) => !p.answers![b]); return id ? { kind: "answer", pid: id } : null; }
+      case "check": { const id = bots.find((b) => !(b in p.drinks!)); return id ? { kind: "check", pid: id } : null; }
+      case "vote": { const id = bots.find((b) => b !== p.drawer && !(b in p.votes!)); return id ? { kind: "vote", pid: id } : null; }
+      case "bomb": return this.isBot(p.holder) ? { kind: "bomb", pid: p.holder! } : null;
+    }
+    return null;
+  }
+
+  planBots() {
+    const s = this.state!;
+    if (!this.botMove()) { s.botAt = null; return; }
+    if (!s.botAt) s.botAt = Date.now() + randInt(BOT_DELAY_MS[0], BOT_DELAY_MS[1]);
+  }
+
+  // Makes one bot move. Returns true when it changed the game (the state is then saved).
+  async runBots(): Promise<boolean> {
+    const s = this.state!;
+    const m = this.botMove();
+    if (!m) return false;
+    const p = s.play;
+    const others = this.connectedIds().filter((id) => id !== m.pid);
+    const chance = (x: number) => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 < x;
+    switch (m.kind) {
+      case "draw": await this.drawCard(); return true;
+      case "pick": case "give":
+        p!.target = others.length ? shuffle(others)[0] : m.pid;
+        await this.resolve(); return true;
+      case "truth": p!.choice = "drink"; await this.resolve(); return true; // a bot has no secrets to tell
+      case "quiz": {
+        const n = p!.options?.length ?? 0;
+        const wrong = Array.from({ length: n }, (_, i) => i).filter((i) => i !== p!.correct);
+        p!.chosen = chance(BOT_QUIZ_RIGHT) || !wrong.length ? p!.correct ?? 0 : shuffle(wrong)[0];
+        await this.resolve(); return true;
+      }
+      case "write": p!.rule = this.pickItem("rule")?.text ?? "Drink with your weak hand only."; await this.resolve(); return true;
+      case "cup": p!.choice = "cup"; await this.resolve(); return true;
+      case "answer": p!.answers![m.pid] = chance(BOT_GUILTY) ? "guilty" : "innocent"; break;
+      case "check": p!.drinks![m.pid] = chance(0.5); break;
+      case "vote": p!.votes![m.pid] = chance(0.5); break;
+      case "bomb": this.passBomb(m.pid); break;
+    }
+    await this.commit();
+    await this.checkAllDone();
+    return true;
   }
 
   seatOrder(): string[] {
@@ -662,7 +771,7 @@ export class Room extends DurableObject<Env> {
     const s = this.state!;
     const p = s.play;
     const players = this.seatOrder().map((id) => s.players[id]).map((x) => ({
-      id: x.id, name: x.name, sins: x.sins, connected: x.connected, color: x.color, avatar: x.avatar, seat: x.seat,
+      id: x.id, name: x.name, sins: x.sins, connected: x.connected, color: x.color, avatar: x.avatar, seat: x.seat, bot: !!x.bot,
     }));
     const hideTimer = s.phase === "card" && p?.step === "bomb"; // the bomb's fuse is secret
     const out: any = {

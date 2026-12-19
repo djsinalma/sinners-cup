@@ -26,8 +26,9 @@ restore = () => admin("PUT", "settings", original);
 const T = { drawSeconds: 2, pickSeconds: 2, answerSeconds: 2, checkSeconds: 2, truthSeconds: 2, quizSeconds: 2, bombMinSeconds: 1, bombMaxSeconds: 2, ruleSeconds: 2, cupSeconds: 2, voteSeconds: 2, resultSeconds: 1, afterhoursSeconds: 1 };
 await admin("PUT", "settings", { ...original, timers: T });
 
-async function game(N, { lazy = false, redeem = null } = {}) {
-  console.log(`\n===== ${N} players${lazy ? " (some never act: timers decide)" : ""} =====`);
+async function game(N, { lazy = false, redeem = null, bots = 0 } = {}) {
+  console.log(`\n===== ${N} players${bots ? ` + ${bots} bots` : ""}${lazy ? " (some never act: timers decide)" : ""} =====`);
+  if (bots) await admin("PUT", "settings", { ...original, timers: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, Math.max(v, 1) * 4])) });
   const { code } = await fetch(`${BASE}/api/rooms`, { method: "POST" }).then((r) => r.json());
   const names = ["Kim", "Lou", "Max", "Rae", "Ida", "Jo"].slice(0, N);
   const players = names.map((name) => {
@@ -50,14 +51,19 @@ async function game(N, { lazy = false, redeem = null } = {}) {
   const lastPid = players.at(-1).pid;
   for (let i = 0; i < N - 1; i++) { host.send({ t: "seat", pid: lastPid, dir: "up" }); await sleep(60); }
   await assert(host.state.players[0].id === lastPid, "host can reorder seats");
+  for (let i = 0; i < bots; i++) { host.send({ t: "bot" }); await sleep(80); }
+  const botIds = host.state.players.filter((x) => x.bot).map((x) => x.id);
+  if (bots) await assert(botIds.length === bots && host.state.hostId === host.pid, `host adds ${bots} bots, stays host`);
   host.send({ t: "start" });
   const by = Object.fromEntries(players.map((p) => [p.pid, p]));
-  const expected = Object.fromEntries(players.map((p) => [p.pid, 0]));
+  const nameOf = (id) => host.state.players.find((x) => x.id === id)?.name ?? id;
+  const expected = Object.fromEntries(host.state.players.map((p) => [p.id, 0]));
+  let botDraws = 0, botAnswers = 0;
   const seen = new Set();
   let draws = 0, kings = 0, results = 0, lastResultKey = "", firstDrawer = null, buddy = null;
-  const lazyIds = new Set(lazy ? players.filter((_, i) => i % 2 === 1).map((p) => p.pid) : []);
+  const lazyIds = new Set([...(lazy ? players.filter((_, i) => i % 2 === 1).map((p) => p.pid) : []), ...botIds]);
 
-  for (let guard = 0; guard < 20000; guard++) {
+  for (let guard = 0; guard < 60000; guard++) {
     const s = host.state;
     if (s.phase === "final") break;
     if (s.phase === "draw") {
@@ -75,7 +81,7 @@ async function game(N, { lazy = false, redeem = null } = {}) {
         const acts = !lazyIds.has(p.drawer);
         const others = players.filter((x) => x.pid !== p.drawer);
         switch (p.step) {
-          case "pick": case "give": if (acts) drawer.send({ t: "pick", pid: pickOne(others).pid }); break;
+          case "pick": case "give": if (acts) drawer.send({ t: "pick", pid: pickOne(s.players.filter((x) => x.id !== p.drawer)).id }); break;
           case "answer": for (const x of players) if (!lazyIds.has(x.pid)) x.send({ t: "answer", a: pickOne(["guilty", "innocent"]) }); break;
           case "check": for (const x of players) if (!lazyIds.has(x.pid)) x.send({ t: "drink", yes: Math.random() < 0.5 }); break;
           case "truth": if (acts) drawer.send({ t: "truth", choice: pickOne(["truth", "drink"]) }); break;
@@ -94,6 +100,8 @@ async function game(N, { lazy = false, redeem = null } = {}) {
           results++;
           draws++;
           for (const [id, n] of Object.entries(p.sips)) expected[id] += n;
+          if (botIds.includes(p.drawer)) botDraws++;
+          if (p.card.r === "4") botAnswers += botIds.filter((id) => p.answers?.[id]).length;
           if (p.card.r === "K") kings++;
           if (p.card.r === "8") buddy = p.target ? { from: p.drawer, to: p.target } : null;
           if (p.card.r === "J") await assert(s.rules.at(-1)?.text?.length > 2, `J: house rule "${s.rules.at(-1)?.text}"`);
@@ -104,8 +112,8 @@ async function game(N, { lazy = false, redeem = null } = {}) {
           if (p.card.r === "9") await assert(p.correct != null && p.options.length >= 2, `9: Track ID ${p.chosen === p.correct ? "right" : "wrong"} (${Object.keys(p.sips).length} drinker)`);
           if (p.card.r === "10") await assert(p.sips[p.holder] >= 2, `10: bomb blew on the holder after ${p.passes} passes`);
           // Buddy drinks along with their partner.
-          if (buddy && p.card.r !== "8" && p.sips[buddy.from] && by[buddy.to]) await assert((p.sips[buddy.to] ?? 0) >= p.sips[buddy.from], `8: buddy ${by[buddy.to].name} drinks with ${by[buddy.from].name}`);
-          if (p.last) await assert(s.cupHolder === p.drawer, `4th King: ${by[p.drawer].name} ${p.choice === "redeem" ? (s.redeemed ? "redeemed, everyone shares the cup" : "redemption denied") : "drinks the cup"}`);
+          if (buddy && p.card.r !== "8" && p.sips[buddy.from] && expected[buddy.to] != null) await assert((p.sips[buddy.to] ?? 0) >= p.sips[buddy.from], `8: buddy ${nameOf(buddy.to)} drinks with ${nameOf(buddy.from)}`);
+          if (p.last) await assert(s.cupHolder === p.drawer, `4th King: ${nameOf(p.drawer)} ${p.choice === "redeem" ? (s.redeemed ? "redeemed, everyone shares the cup" : "redemption denied") : "drinks the cup"}`);
           // Sin Meter = every sip ever shown.
           const ok = s.players.every((x) => x.sins === expected[x.id]);
           if (!ok) await assert(false, `sin meter mismatch ${JSON.stringify(s.players.map((x) => [x.name, x.sins, expected[x.id]]))}`);
@@ -122,6 +130,8 @@ async function game(N, { lazy = false, redeem = null } = {}) {
   await assert(s.deckLeft === 52 - draws, `deck count adds up (${s.deckLeft} left)`);
   await assert(s.players.every((x) => x.sins === expected[x.id]), `final sin meter matches every sip (${s.players.map((x) => `${x.name} ${x.sins}`).join(", ")})`);
   await assert(tv.states.at(-1)?.phase === "final", "TV screen reached the final");
+  if (bots) await assert(botDraws > 0, `bots drew ${botDraws} cards and answered ${botAnswers} confessions on their own`);
+  if (bots) await admin("PUT", "settings", { ...original, timers: T });
   const unexpected = players.flatMap((p) => p.errors).filter((e) => !["answered", "bad_pick"].includes(e));
   await assert(!unexpected.length, `no unexpected errors (${unexpected.join(",") || "none"})`);
   host.send({ t: "again" });
@@ -134,6 +144,7 @@ async function game(N, { lazy = false, redeem = null } = {}) {
 try {
   for (const n of COUNTS) await game(n, { redeem: n % 2 === 1 });
   await game(4, { lazy: true });
+  await game(1, { bots: 2 });
 } finally {
   await restore();
 }

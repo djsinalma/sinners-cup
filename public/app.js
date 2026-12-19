@@ -2,10 +2,10 @@
 // this file only renders state and sends player actions.
 
 // Must match src/build.ts. A different server build makes the page reload itself.
-const BUILD = "2026-12-18.3";
+const BUILD = "2026-12-19.1";
 
-import * as Fx from "/fx.js?v=2026-12-18.3";
-import * as Art from "/art.js?v=2026-12-18.3";
+import * as Fx from "/fx.js?v=2026-12-19.1";
+import * as Art from "/art.js?v=2026-12-19.1";
 // Sin Radio lives on sinlash (one playlist for all three games).
 Fx.setRadio("https://sinlash.sinalma-official.workers.dev/audio/radio.json");
 
@@ -541,12 +541,14 @@ function renderLobby() {
         h("li", { class: `player ${p.connected ? "" : "off"}` },
           h("span", { class: "pixel seatno" }, pad2(i + 1)), avatar(p),
           h("span", { class: "player__name" }, p.name),
-          p.id === state.hostId ? h("span", { class: "player__tag" }, "host") : p.id === state.me ? h("span", { class: "player__tag" }, "you") : null,
+          p.id === state.hostId ? h("span", { class: "player__tag" }, "host") : p.id === state.me ? h("span", { class: "player__tag" }, "you") : p.bot ? h("span", { class: "player__tag player__tag--bot" }, "bot") : null,
           host ? h("span", { class: "seatmove" },
             h("button", { class: "player__x", "aria-label": `Move ${p.name} up`, disabled: i === 0, onclick: () => send({ t: "seat", pid: p.id, dir: "up" }) }, "↑"),
             h("button", { class: "player__x", "aria-label": `Move ${p.name} down`, disabled: i === players.length - 1, onclick: () => send({ t: "seat", pid: p.id, dir: "down" }) }, "↓")) : null,
           host && p.id !== state.me ? h("button", { class: "player__x", "aria-label": `Remove ${p.name}`, onclick: () => send({ t: "kick", pid: p.id }) }, "×") : null,
         ))),
+      host && players.length < 12 ? h("button", { class: "btn btn--ghost btn--small addbot", onclick: () => { Fx.fx("lock"); send({ t: "bot" }); } }, "+ Add a bot") : null,
+      host ? h("p", { class: "muted", style: "margin:0;font-size:12px" }, "Short on sinners? Bots draw, answer and drink on their own. Tap × to send one home.") : null,
     ),
     h("div", { class: "card" },
       h("span", { class: "label" }, "The run"),
