@@ -55,7 +55,7 @@
 .vote2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .vote2__btn { display: grid; justify-items: center; gap: 6px; padding: 20px 10px; border-radius: 18px; border: 3px solid #121212; font-family: var(--display); font-size: 20px; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 0 #000; transition: transform 0.12s var(--pop), box-shadow 0.12s, opacity 0.2s; }
 .vote2__btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #000; }
-.vote2__btn--guilty { background: linear-gradient(180deg, #ff4fae, var(--pink)); color: #fff; }
+.vote2__btn--guilty { background: linear-gradient(180deg, #ff4fae, var(--pink)); color: #fff; font-family: var(--pixel); font-size: 13px; line-height: 1.5; }
 .vote2__btn--innocent { background: linear-gradient(180deg, #ffffff, #cfd8ff); color: #121212; }
 .vote2__btn:disabled { opacity: 0.35; cursor: default; }
 .vote2__btn.is-on { opacity: 1; outline: 3px solid var(--cyan); outline-offset: 3px; transform: scale(1.03); }
@@ -371,7 +371,7 @@ body.is-present:hover { cursor: default; }
 .bomb__icon { font-size: 64px; line-height: 1; animation: shake 0.5s ease-in-out infinite; }
 .bomb.is-mine .bomb__icon { animation-duration: 0.18s; }
 @keyframes shake { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
-.bomb__pass { font-size: 18px; }
+.bomb__pass { font-size: 15px; }
 
 /* Afterhours chain */
 .chainrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
